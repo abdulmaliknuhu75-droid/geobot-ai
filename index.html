@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0" />
+<title>GeoBot AI</title>
+<link rel="manifest" id="manifest-link" href="" />
+<meta name="theme-color" content="#2f4f3f" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="GeoBot AI" />
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin:0; padding:0; height:100%; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:#f4f2ee; overscroll-behavior:none; }
+.screen { height:100vh; height:100dvh; }
+.hidden { display:none !important; }
+#setup-screen { display:flex; align-items:center; justify-content:center; padding:24px; }
+.setup-box { background:#fff; border-radius:16px; padding:24px; max-width:380px; width:100%; box-shadow:0 4px 24px rgba(0,0,0,0.08); }
+.setup-box h2 { margin-top:0; }
+.setup-box p { font-size:14px; color:#444; line-height:1.5; }
+.setup-box code { background:#eef1ec; padding:2px 5px; border-radius:4px; }
+#server-url-input { width:100%; padding:12px; border:1px solid #ddd; border-radius:10px; font-size:15px; margin:12px 0; }
+#save-server-url { width:100%; padding:13px; border:none; border-radius:10px; background:#2f4f3f; color:#fff; font-size:15px; font-weight:600; }
+.hint { font-size:12px; color:#888; margin-top:10px; margin-bottom:0; }
+#app-screen { display:flex; flex-direction:column; }
+#app-header { background:#2f4f3f; color:#fff; padding:14px 16px; padding-top:max(14px, env(safe-area-inset-top)); display:flex; justify-content:space-between; align-items:center; flex-shrink:0; }
+#app-title { font-weight:700; font-size:17px; }
+#app-subtitle { font-size:12px; opacity:0.8; }
+#settings-btn { background:none; border:none; color:#fff; font-size:18px; padding:6px; }
+#messages { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; -webkit-overflow-scrolling:touch; }
+.msg { max-width:82%; padding:11px 14px; border-radius:14px; font-size:15px; line-height:1.45; white-space:pre-wrap; }
+.msg.user { align-self:flex-end; background:#2f4f3f; color:#fff; border-bottom-right-radius:3px; }
+.msg.bot { align-self:flex-start; background:#eef1ec; color:#1f1f1f; border-bottom-left-radius:3px; }
+.msg.typing { opacity:0.6; font-style:italic; }
+.msg.error { background:#fbe4e4; color:#8a2c2c; }
+#chat-form { display:flex; border-top:1px solid #e6e6e6; padding:8px; padding-bottom:max(8px, env(safe-area-inset-bottom)); background:#fff; flex-shrink:0; gap:8px; }
+#chat-input { flex:1; border:1px solid #ddd; border-radius:20px; padding:12px 16px; font-size:15px; outline:none; }
+#chat-form button { border:none; background:#2f4f3f; color:#fff; width:44px; height:44px; border-radius:50%; font-size:18px; flex-shrink:0; }
+</style>
+</head>
+<body>
+
+<div id="setup-screen" class="screen hidden">
+  <div class="setup-box">
+    <h2>🌍 GeoBot AI Setup</h2>
+    <p>Enter the server address for your GeoBot AI backend (looks like <code>https://your-backend.onrender.com</code>).</p>
+    <input id="server-url-input" type="url" placeholder="https://your-backend-url.com" />
+    <button id="save-server-url">Save & Continue</button>
+    <p class="hint">Saved on this device — you only do this once.</p>
+  </div>
+</div>
+
+<div id="app-screen" class="screen hidden">
+  <header id="app-header">
+    <div>
+      <div id="app-title">🌍 GeoBot AI</div>
+      <div id="app-subtitle">Geoscience assistant · EN / Hausa</div>
+    </div>
+    <button id="settings-btn" title="Change server">⚙️</button>
+  </header>
+  <div id="messages"></div>
+  <form id="chat-form">
+    <input id="chat-input" type="text" placeholder="Ask about rocks, faults, groundwater..." autocomplete="off" />
+    <button type="submit">➤</button>
+  </form>
+</div>
+
+<script>
+const svgIcon = 'data:image/svg+xml;base64,' + btoa(`
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
+  <rect width="512" height="512" fill="#2f4f3f"/>
+  <circle cx="256" cy="256" r="200" fill="none" stroke="#eef1ec" stroke-width="14"/>
+  <ellipse cx="256" cy="180" rx="200" ry="30" fill="none" stroke="#eef1ec" stroke-width="8"/>
+  <ellipse cx="256" cy="330" rx="200" ry="30" fill="none" stroke="#eef1ec" stroke-width="8"/>
+  <line x1="256" y1="56" x2="256" y2="456" stroke="#eef1ec" stroke-width="10"/>
+  <text x="256" y="300" font-size="220" fill="#ffffff" font-family="sans-serif" font-weight="bold" text-anchor="middle">G</text>
+</svg>`);
+
+const manifest = {
+  name: "GeoBot AI",
+  short_name: "GeoBot AI",
+  start_url: ".",
+  scope: ".",
+  display: "standalone",
+  orientation: "portrait",
+  background_color: "#f4f2ee",
+  theme_color: "#2f4f3f",
+  icons: [
+    { src: svgIcon, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+  ]
+};
+const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+document.getElementById("manifest-link").href = URL.createObjectURL(manifestBlob);
+
+const appleLink = document.createElement("link");
+appleLink.rel = "apple-touch-icon";
+appleLink.href = svgIcon;
+document.head.appendChild(appleLink);
+
+const setupScreen = document.getElementById("setup-screen");
+const appScreen = document.getElementById("app-screen");
+const serverInput = document.getElementById("server-url-input");
+const saveBtn = document.getElementById("save-server-url");
+const settingsBtn = document.getElementById("settings-btn");
+const messagesEl = document.getElementById("messages");
+const formEl = document.getElementById("chat-form");
+const inputEl = document.getElementById("chat-input");
+
+const KEY_URL = "geobot_server_url";
+const KEY_USER = "geobot_user_id";
+
+function getUserId() {
+  let id = localStorage.getItem(KEY_USER);
+  if (!id) { id = "mobile:" + crypto.randomUUID(); localStorage.setItem(KEY_USER, id); }
+  return id;
+}
+function getServerUrl() { return localStorage.getItem(KEY_URL); }
+function chatEndpoint() { return getServerUrl().replace(/\/+$/, "") + "/api/chat"; }
+
+function showSetup() {
+  setupScreen.classList.remove("hidden");
+  appScreen.classList.add("hidden");
+  serverInput.value = getServerUrl() || "";
+}
+function showApp() {
+  setupScreen.classList.add("hidden");
+  appScreen.classList.remove("hidden");
+  inputEl.focus();
+}
+saveBtn.addEventListener("click", () => {
+  const url = serverInput.value.trim();
+  if (!/^https?:\/\/.+/.test(url)) { alert("Please enter a valid server URL, e.g. https://your-domain.com"); return; }
+  localStorage.setItem(KEY_URL, url);
+  showApp();
+});
+settingsBtn.addEventListener("click", showSetup);
+
+function appendMessage(text, sender) {
+  const div = document.createElement("div");
+  div.className = `msg ${sender}`;
+  div.textContent = text;
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  return div;
+}
+
+formEl.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = inputEl.value.trim();
+  if (!text) return;
+  inputEl.value = "";
+  appendMessage(text, "user");
+  const typingEl = appendMessage("GeoBot is thinking...", "bot typing");
+  try {
+    const res = await fetch(chatEndpoint(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: getUserId(), message: text })
+    });
+    if (!res.ok) throw new Error("Server error " + res.status);
+    const data = await res.json();
+    typingEl.remove();
+    appendMessage(data.reply || "Sorry, I couldn't process that.", "bot");
+  } catch (err) {
+    typingEl.remove();
+    appendMessage("Connection error. Check your internet and that the server address in Settings (⚙️) is correct.", "bot error");
+  }
+});
+
+if (getServerUrl()) {
+  showApp();
+  appendMessage("Hello! I'm GeoBot AI — ask me anything about geology, groundwater, petroleum geoscience, seismology, or mining.", "bot");
+} else {
+  showSetup();
+}
+</script>
+</body>
+  </html>
